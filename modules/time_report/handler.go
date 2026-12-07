@@ -16,14 +16,31 @@ import (
 // API is what the handler needs from Service.
 type API interface {
 	Start(ctx context.Context, email string, p Params) (Progress, error)
+	StartAs(ctx context.Context, owner, target string, p Params) (Progress, error)
 	Progress(email, id string) (Progress, error)
 	Cancel(email, id string) error
 	Result(email, id string) (*Report, error)
 }
 
-type Handler struct{ api API }
+// Admins lets an admin ask for another user's report.
+type Admins struct {
+	IsAdmin func(email string) bool
+	// EmailOf resolves a user id to the email of a registered user.
+	EmailOf func(ctx context.Context, userID int64) (email string, found bool, err error)
+}
+
+type Handler struct {
+	api    API
+	admins Admins
+}
 
 func NewHandler(api API) *Handler { return &Handler{api: api} }
+
+// WithAdmins enables Params.UserID for admins; without it only own reports work.
+func (h *Handler) WithAdmins(a Admins) *Handler {
+	h.admins = a
+	return h
+}
 
 // Routes mounts the Laporan on a group already behind AuthMiddlewareAPI. A report
 // only ever covers the signed-in user's own tickets.
@@ -61,7 +78,25 @@ func (h *Handler) start(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_body", "message": "Isian tidak valid."})
 		return
 	}
-	pr, err := h.api.Start(c.Request.Context(), email(c), p)
+	me := email(c)
+	target := me
+	if p.UserID > 0 {
+		if h.admins.IsAdmin == nil || !h.admins.IsAdmin(me) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "forbidden", "message": "Hanya admin yang bisa melihat laporan user lain."})
+			return
+		}
+		other, found, err := h.admins.EmailOf(c.Request.Context(), p.UserID)
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		if !found {
+			c.JSON(http.StatusNotFound, gin.H{"error": "user_not_found", "message": "User tidak ditemukan."})
+			return
+		}
+		target = other
+	}
+	pr, err := h.api.StartAs(c.Request.Context(), me, target, p)
 	if err != nil {
 		fail(c, err)
 		return

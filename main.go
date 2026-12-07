@@ -576,7 +576,21 @@ func main() {
 		Users: registrationRepo, Creds: jiraCredentialSvc, Jira: jira_client_service.NewReportClient(&cfg),
 		Boards: boardSvc, Leaves: userLeaveSvc, Sync: sprintBackfillSvc, National: holidayCalendar,
 		Cap: app_setting_holder.DeviationCapPercent, JiraBaseURL: cfg.JiraBaseURL, Lifetime: shutdownMgr.Context(),
-	})))
+	})).WithAdmins(time_report.Admins{
+		IsAdmin: admin_roster_holder.IsAdmin,
+		EmailOf: func(ctx context.Context, userID int64) (string, bool, error) {
+			users, err := registrationRepo.FindAll(ctx)
+			if err != nil {
+				return "", false, err
+			}
+			for _, u := range users {
+				if u.UserID == userID {
+					return u.Email, true, nil
+				}
+			}
+			return "", false, nil
+		},
+	}))
 
 	srv := &http.Server{
 		Addr:    ":" + cfg.Port,

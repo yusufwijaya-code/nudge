@@ -1,5 +1,6 @@
 .rpt-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 18px; padding: 4px 24px 0; }
 .rpt-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; app-date-range-picker { min-width: 260px; } }
+.rpt-user { min-width: 240px; }
 .rpt-label { font-size: .78rem; font-weight: 700; color: var(--text); }
 .rpt-board {
   display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: var(--radius-sm);

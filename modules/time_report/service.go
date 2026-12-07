@@ -84,6 +84,9 @@ type Params struct {
 	From    string `json:"from"` // YYYY-MM-DD, inclusive: the ticket's created date
 	To      string `json:"to"`
 	BoardID int64  `json:"boardId"` // 0 = every board
+	// UserID asks for another user's report (admins only, checked by the
+	// handler); 0 = the signed-in user's own.
+	UserID int64 `json:"userId,omitempty"`
 }
 
 // The steps the progress shows, in order.
@@ -200,6 +203,13 @@ func validRange(p Params) (string, error) {
 // Start begins a report for email. A report already running for the user is
 // returned as it is (one at a time per user).
 func (s *Service) Start(ctx context.Context, email string, p Params) (Progress, error) {
+	return s.StartAs(ctx, email, email, p)
+}
+
+// StartAs is Start for an admin asking for target's report: the job belongs
+// to owner (only owner can poll it or download its PDF), the data is target's.
+func (s *Service) StartAs(ctx context.Context, owner, target string, p Params) (Progress, error) {
+	email := owner
 	if _, err := validRange(p); err != nil {
 		return Progress{}, err
 	}
@@ -235,7 +245,7 @@ func (s *Service) Start(ctx context.Context, email string, p Params) (Progress, 
 
 	go func() {
 		defer cancel()
-		report, err := s.run(runCtx, j, email, p)
+		report, err := s.run(runCtx, j, target, p)
 		j.set(func(pr *Progress) {
 			switch {
 			case pr.State == "cancelled":
@@ -250,7 +260,7 @@ func (s *Service) Start(ctx context.Context, email string, p Params) (Progress, 
 		j.finished = s.d.Now()
 		j.mu.Unlock()
 		if err != nil && !errors.Is(err, context.Canceled) {
-			log.Printf("time_report: report of %s failed: %v", email, err)
+			log.Printf("time_report: report of %s (asked by %s) failed: %v", target, owner, err)
 		}
 	}()
 	return j.snapshot(false), nil

@@ -1,4 +1,8 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { AdminService, UserRow } from '../../../core/services/admin.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { BoardContextService } from '../../../core/services/board-context.service';
 import {
   ReportDeduction,
@@ -15,6 +19,7 @@ import {
 import { ToastService } from '../../../core/ui/toast.service';
 import { DateRange, DateRangePickerComponent } from '../../../shared/ui/date-range-picker.component';
 import { IconComponent } from '../../../shared/ui/icon.component';
+import { SelectComponent, SelectOption } from '../../../shared/ui/select.component';
 import { ReportProgressComponent } from './report-progress.component';
 
 type Mode = 'show' | 'download';
@@ -58,7 +63,7 @@ export function presetRange(name: 'month' | 'lastMonth' | 'last30' | 'quarter', 
 @Component({
   selector: 'app-report',
   standalone: true,
-  imports: [IconComponent, DateRangePickerComponent, ReportProgressComponent],
+  imports: [FormsModule, IconComponent, DateRangePickerComponent, ReportProgressComponent, SelectComponent],
   templateUrl: './report.component.html',
   styleUrl: './report.component.scss',
 })
@@ -66,6 +71,8 @@ export class ReportComponent {
   private api = inject(ReportService);
   private toast = inject(ToastService);
   protected boards = inject(BoardContextService);
+  private admin = inject(AdminService);
+  private me = toSignal(inject(AuthService).currentUser$, { initialValue: null });
 
   protected readonly hm = hm;
   protected readonly signedHm = signedHm;
@@ -92,8 +99,27 @@ export class ReportComponent {
   private alive = true;
 
   protected busy = computed(() => this.progress()?.state === 'running');
-  protected boardLabel = computed(() => this.boards.selected()?.name ?? 'Semua board');
-  protected boardChanged = computed(() => !!this.report() && this.reportBoard() !== this.boards.selectedId());
+  /** Admins and the owner can run the report for any user. */
+  protected isAdmin = computed(() => !!this.me()?.isAdmin);
+  private users = signal<UserRow[]>([]);
+  /** null = the signed-in user's own report. */
+  protected viewUserId = signal<number | null>(null);
+  /** The user the shown report is for. */
+  protected reportUser = signal<number | null>(null);
+  protected userOptions = computed<SelectOption<number | null>[]>(() => {
+    const myEmail = this.me()?.email;
+    const others = this.users()
+      .filter((u) => u.email !== myEmail)
+      .sort((a, b) => (a.userName || a.email).localeCompare(b.userName || b.email))
+      .map((u) => ({ value: u.userId as number | null, label: u.userName ? `${u.userName} (${u.email})` : u.email }));
+    return [{ value: null, label: 'Saya sendiri' }, ...others];
+  });
+  protected viewedUser = computed(() => this.users().find((u) => u.userId === this.viewUserId()) ?? null);
+  /** Another user's report covers all of that user's boards: the navbar board is yours. */
+  private currentBoard = computed(() => (this.viewUserId() !== null ? null : this.boards.selectedId()));
+  protected boardLabel = computed(() => (this.viewUserId() !== null ? 'Semua board' : (this.boards.selected()?.name ?? 'Semua board')));
+  protected userChanged = computed(() => !!this.report() && this.reportUser() !== this.viewUserId());
+  protected boardChanged = computed(() => !!this.report() && !this.userChanged() && this.reportBoard() !== this.currentBoard());
   protected canRun = computed(() => !!this.from() && !!this.to() && this.from() <= this.to() && !this.busy());
 
   /** The widest bar of the waterfall is the raw time. */
@@ -103,6 +129,12 @@ export class ReportComponent {
   }
 
   constructor() {
+    // Only admins get the user list (the endpoint is admin-only).
+    effect(() => {
+      if (this.isAdmin() && untracked(() => this.users().length === 0)) {
+        untracked(() => this.admin.listUsers().subscribe({ next: (res) => this.users.set(res.users), error: () => undefined }));
+      }
+    });
     inject(DestroyRef).onDestroy(() => {
       this.alive = false;
       if (this.timer) clearTimeout(this.timer);
@@ -130,17 +162,18 @@ export class ReportComponent {
     if (!this.canRun()) return;
     this.mode.set(mode);
     this.error.set(null);
-    const board = this.boards.selectedId();
-    this.api.start(this.from(), this.to(), board).subscribe({
+    const board = this.currentBoard();
+    const user = this.viewUserId();
+    this.api.start(this.from(), this.to(), board, user).subscribe({
       next: (p) => {
         this.progress.set(p);
-        this.poll(p.id, board);
+        this.poll(p.id, board, user);
       },
       error: (err) => this.error.set(err?.error?.message ?? 'Gagal memulai laporan, coba lagi.'),
     });
   }
 
-  private poll(id: string, board: number | null): void {
+  private poll(id: string, board: number | null, user: number | null): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       if (!this.alive) return;
@@ -150,10 +183,10 @@ export class ReportComponent {
           this.progress.set(p);
           switch (p.state) {
             case 'running':
-              this.poll(id, board);
+              this.poll(id, board, user);
               return;
             case 'done':
-              this.finish(p, board);
+              this.finish(p, board, user);
               return;
             case 'cancelled':
               this.progress.set(null);
@@ -171,9 +204,10 @@ export class ReportComponent {
     }, POLL_MS);
   }
 
-  private finish(p: ReportProgress, board: number | null): void {
+  private finish(p: ReportProgress, board: number | null, user: number | null): void {
     this.report.set(p.report ?? null);
     this.reportBoard.set(board);
+    this.reportUser.set(user);
     this.expanded.set(new Set());
     if (this.mode() !== 'download') {
       // Let the "ready" state show for a moment before the pop up goes.

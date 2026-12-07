@@ -108,8 +108,9 @@ export class ReportService {
   private http = inject(HttpClient);
   private base = `${environment.apiBasePath}/api/dashboard/reports/jobs`;
 
-  start(from: string, to: string, boardId: number | null): Observable<ReportProgress> {
-    return this.http.post<ReportProgress>(this.base, { from, to, boardId: boardId ?? 0 });
+  /** `userId`: an admin asking for another user's report (omitted = your own). */
+  start(from: string, to: string, boardId: number | null, userId: number | null = null): Observable<ReportProgress> {
+    return this.http.post<ReportProgress>(this.base, { from, to, boardId: boardId ?? 0, ...(userId ? { userId } : {}) });
   }
 
   progress(id: string): Observable<ReportProgress> {

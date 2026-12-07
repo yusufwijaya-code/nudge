@@ -14,6 +14,12 @@
         <span class="rpt-label">Tanggal tiket dibuat</span>
         <app-date-range-picker data-range [months]="2" [from]="from()" [to]="to()" [max]="maxDay" placeholder="Pilih rentang" ariaLabel="Rentang tanggal tiket dibuat" (rangeChange)="pick($event)" />
       </div>
+      @if (isAdmin()) {
+        <div class="rpt-field rpt-user" data-user-field>
+          <span class="rpt-label">User</span>
+          <app-select data-user [options]="userOptions()" [ngModel]="viewUserId()" (ngModelChange)="viewUserId.set($event)" ariaLabel="Laporan milik user" />
+        </div>
+      }
       <div class="rpt-field">
         <span class="rpt-label">Board</span>
         <span class="rpt-board" data-board><app-icon name="layers" [size]="14" /> {{ boardLabel() }}</span>
@@ -32,13 +38,23 @@
         <button type="button" class="rpt-chip" [class.on]="isPreset(p.key)" [attr.data-preset]="p.key" (click)="usePreset(p.key)">{{ p.label }}</button>
       }
     </div>
-    <p class="rpt-hint"><app-icon name="info" [size]="14" /> Board mengikuti pilihan di kanan atas. Pilih “Semua board” untuk menggabungkan semua board kamu.</p>
+    @if (viewUserId() !== null) {
+      <p class="rpt-hint" data-user-hint><app-icon name="info" [size]="14" /> Laporan milik <strong>{{ viewedUser()?.userName || viewedUser()?.email }}</strong>, mencakup semua board miliknya. Pilihan board di kanan atas hanya berlaku untuk laporanmu sendiri.</p>
+    } @else {
+      <p class="rpt-hint"><app-icon name="info" [size]="14" /> Board mengikuti pilihan di kanan atas. Pilih “Semua board” untuk menggabungkan semua board kamu.</p>
+    }
     @if (error()) {
       <p class="msg error rpt-error" role="alert" data-error><app-icon name="alert-circle" [size]="16" /> {{ error() }}</p>
     }
   </section>
 
   @if (report(); as r) {
+    @if (userChanged()) {
+      <p class="rpt-stale" data-user-stale role="status">
+        <app-icon name="info" [size]="16" /> User yang dipilih sudah berganti. Data di bawah masih untuk <strong>{{ r.userName }}</strong>.
+        <button type="button" class="btn btn-ghost btn-sm" (click)="run('show')">Tampilkan ulang</button>
+      </p>
+    }
     @if (boardChanged()) {
       <p class="rpt-stale" data-stale role="status">
         <app-icon name="info" [size]="16" /> Board di kanan atas sudah berganti. Data di bawah masih untuk <strong>{{ r.boardName }}</strong>.
@@ -52,7 +68,7 @@
         <span class="card-icon"><app-icon name="target" [size]="20" /></span>
         <div>
           <h2>Ringkasan</h2>
-          <p>{{ r.boardName }} · tiket dibuat {{ dayLabel(r.from) }} – {{ dayLabel(r.to) }} · batas deviasi ±{{ pct(r.capPercent) }} (skor {{ pct(100 - r.capPercent) }}–{{ pct(100 + r.capPercent) }})</p>
+          <p>@if (reportUser() !== null) { <strong data-report-user>{{ r.userName }}</strong> · }{{ r.boardName }} · tiket dibuat {{ dayLabel(r.from) }} – {{ dayLabel(r.to) }} · batas deviasi ±{{ pct(r.capPercent) }} (skor {{ pct(100 - r.capPercent) }}–{{ pct(100 + r.capPercent) }})</p>
         </div>
       </header>
       @if (r.syncWarning) { <p class="rpt-note warn" data-sync-warning><app-icon name="alert-circle" [size]="14" /> {{ r.syncWarning }}</p> }
