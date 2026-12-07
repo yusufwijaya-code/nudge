@@ -498,6 +498,7 @@ func main() {
 		registrationRepo, jiraCredentialSvc, deliveryRouter, cfg.OperatorEmail,
 		admin_dashboard_service.WithBoardNamer(boardSvc),
 		admin_dashboard_service.WithChatApp(chatAppRepo, chatAppClient != nil),
+		admin_dashboard_service.WithUserCreation(jiraClientSvc, chatAppRepo),
 	)
 	adminDashboardHandler := admin_dashboard_handler.NewAdminDashboardHandler(adminDashboardSvc)
 

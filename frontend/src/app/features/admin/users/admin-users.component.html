@@ -1,11 +1,14 @@
 <div class="page-stack admin-wide admin-users-page">
   <section class="card users-card">
-    <header class="card-header">
+    <header class="card-header with-actions">
       <span class="card-icon"><app-icon name="users" [size]="20" /></span>
       <div>
         <h2>Daftar User</h2>
         <p>Klik user untuk mengatur notifikasi, mute, dan Jira credential-nya.</p>
       </div>
+      <button type="button" class="btn btn-primary btn-sm" data-add-user [disabled]="loading || !!error" (click)="addOpen = true">
+        <app-icon name="plus" [size]="14" /> Tambah User
+      </button>
     </header>
 
     <div class="users-toolbar" *ngIf="!error">
@@ -136,6 +139,9 @@
                 <a class="icon-btn" [routerLink]="['/admin/users', user.userId]" data-act="settings" title="Atur notifikasi dan credential" aria-label="Atur user">
                   <app-icon name="settings" [size]="16" />
                 </a>
+                <a class="icon-btn" [routerLink]="['/admin/users', user.userId, 'monitor']" data-act="monitor" title="Monitor tiket user" aria-label="Monitor tiket user">
+                  <app-icon name="eye" [size]="16" />
+                </a>
                 <button
                   type="button"
                   class="icon-btn"
@@ -206,3 +212,5 @@
     </footer>
   </section>
 </div>
+
+<app-add-user-dialog *ngIf="addOpen" (closed)="addOpen = false" (created)="onUserAdded($event)" />

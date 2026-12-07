@@ -23,6 +23,8 @@ type adminDashboardServiceImpl struct {
 	boards           BoardNamer
 	chatApp          ChatAppStates
 	chatAppEnabled   bool
+	jiraLookup       JiraUserLookup
+	senders          SenderWriter
 	// sendSync makes NotifyUserChanged send inline (tests only).
 	sendSync bool
 }

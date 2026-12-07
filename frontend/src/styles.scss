@@ -892,6 +892,7 @@ tr.clickable:hover td { background: var(--surface-2); }
 
   &.with-actions { flex-wrap: wrap; align-items: center; }
   &.with-actions > .icon-btn { margin-left: auto; }
+  &.with-actions > .btn { margin-left: auto; }
   &.with-actions > .count-pill { margin-left: auto; }
 }
 

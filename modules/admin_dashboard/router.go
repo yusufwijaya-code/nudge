@@ -26,8 +26,10 @@ func Router(actionGroup *gin.RouterGroup, apiGroup *gin.RouterGroup, handler adm
 	actionGroup.POST("/broadcast", handler.BroadcastMessage)
 
 	apiGroup.GET("/users", handler.ListUsers)
+	apiGroup.POST("/users", handler.CreateUser)
 	apiGroup.GET("/users/:userID", handler.GetUser)
 	apiGroup.GET("/users/:userID/boards", userSettings.ListBoards)
+	apiGroup.GET("/users/:userID/board", userSettings.GetBoard)
 	apiGroup.GET("/users/:userID/settings", userSettings.GetSettings)
 	apiGroup.PUT("/users/:userID/settings/notification", userSettings.UpdateNotification)
 	apiGroup.DELETE("/users/:userID/settings/notification", userSettings.ResetNotification)

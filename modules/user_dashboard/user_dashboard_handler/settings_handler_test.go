@@ -2,6 +2,7 @@ package user_dashboard_handler
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -120,5 +121,33 @@ func TestSettingsHandler_ListBoardsUsesTargetEmail(t *testing.T) {
 
 	if w.Code != http.StatusOK || dash.boardsEmail != "target@esb.co.id" {
 		t.Errorf("status=%d email=%q, want 200 and target@esb.co.id", w.Code, dash.boardsEmail)
+	}
+}
+
+func TestSettingsHandler_GetBoardUsesTargetEmailAndEmptyListsAreArrays(t *testing.T) {
+	dash := &fakeUserDashboardService{}
+	var changes []recordedChange
+	h := newTargetSettingsHandler(&fakeUserSettingsForHandler{}, &fakeJiraCredentialForHandler{}, dash, &changes)
+
+	w, c := newTestContextWithUser("GET", "/x?board=28", "")
+	h.GetBoard(c)
+
+	if w.Code != http.StatusOK || dash.boardEmail != "target@esb.co.id" || dash.boardID != 28 {
+		t.Errorf("status=%d email=%q board=%d, want 200, target@esb.co.id, 28", w.Code, dash.boardEmail, dash.boardID)
+	}
+	if body := w.Body.String(); !strings.Contains(body, `"columns":[]`) || !strings.Contains(body, `"related":[]`) {
+		t.Errorf("body = %s, want [] (not null) for empty columns/related", body)
+	}
+}
+
+func TestSettingsHandler_GetBoardRejectsBadBoardParam(t *testing.T) {
+	var changes []recordedChange
+	h := newTargetSettingsHandler(&fakeUserSettingsForHandler{}, &fakeJiraCredentialForHandler{}, &fakeUserDashboardService{}, &changes)
+
+	w, c := newTestContextWithUser("GET", "/x?board=abc", "")
+	h.GetBoard(c)
+
+	if w.Code != http.StatusBadRequest {
+		t.Errorf("status = %d, want 400", w.Code)
 	}
 }

@@ -27,6 +27,10 @@ type AdminDashboardService interface {
 	// GetUser returns one user's row (same shape as ListUsers) or
 	// ErrUserNotFound (Tech Spec "Admin Panel Revamp").
 	GetUser(ctx context.Context, userID int64) (admin_dashboard_dto.UserRow, error)
+	// AddUser registers a user on an admin's behalf (Admin › User › Tambah
+	// User). Errors: ErrInvalidUserInput, ErrUserExists,
+	// ErrJiraAccountNotFound, ErrJiraUnavailable.
+	AddUser(ctx context.Context, in admin_dashboard_dto.AddUserInput) (admin_dashboard_dto.UserRow, error)
 	// SetActive toggles a user's flagActive — actingUserID must not equal
 	// targetUserID (AC: self-lockout guard).
 	SetActive(ctx context.Context, actingUserID, targetUserID int64, active bool) error

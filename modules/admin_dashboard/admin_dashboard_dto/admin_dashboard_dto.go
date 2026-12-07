@@ -24,6 +24,17 @@ type UserRow struct {
 	IsOwner bool `json:"isOwner"`
 }
 
+// AddUserInput is the admin's "Tambah User" form. Sender is "", "nudge"
+// (both automatic) or "operator"; JiraAccountID is only needed when the
+// lookup by email finds nothing.
+type AddUserInput struct {
+	Email         string `json:"email"`
+	Name          string `json:"name"`
+	DMSpaceID     string `json:"dmSpaceId"`
+	Sender        string `json:"sender"`
+	JiraAccountID string `json:"jiraAccountId"`
+}
+
 // BroadcastResult reports the outcome of BroadcastMessage — FailedEmails is
 // nil (not just empty) when every send succeeded, so callers/templates can
 // tell "nothing failed" apart from "list not populated" at a glance.

@@ -6,6 +6,7 @@ import { AuthGuard } from './core/guards/auth.guard';
 import { AdminGuard } from './core/guards/admin.guard';
 import { AdminShellComponent } from './layouts/admin-shell/admin-shell.component';
 import { AdminUserDetailComponent } from './features/admin/user-detail/admin-user-detail.component';
+import { AdminUserMonitorComponent } from './features/admin/user-monitor/admin-user-monitor.component';
 
 @Component({ selector: 'app-blank', standalone: true, template: '' })
 class BlankComponent {}
@@ -38,8 +39,10 @@ describe('app routes', () => {
   });
 
   it('has the admin pages', async () => {
-    expect(admin().children!.map((c) => c.path)).toEqual(['', 'users', 'users/:id', 'broadcast', 'chat-logs', 'app-settings', 'jira-account', 'tracking-rules', 'tracking-rules/new', 'tracking-rules/:key']);
+    expect(admin().children!.map((c) => c.path)).toEqual(['', 'users', 'users/:id', 'users/:id/monitor', 'broadcast', 'chat-logs', 'app-settings', 'jira-account', 'tracking-rules', 'tracking-rules/new', 'tracking-rules/:key']);
     const detail = admin().children!.find((c) => c.path === 'users/:id')!;
     expect(await detail.loadComponent!()).toBe(AdminUserDetailComponent);
+    const monitor = admin().children!.find((c) => c.path === 'users/:id/monitor')!;
+    expect(await monitor.loadComponent!()).toBe(AdminUserMonitorComponent);
   });
 });

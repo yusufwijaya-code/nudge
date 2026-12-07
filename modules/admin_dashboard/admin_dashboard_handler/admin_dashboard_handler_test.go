@@ -29,6 +29,8 @@ type fakeAdminDashboardService struct {
 	broadcastErr         error
 	lastBroadcastMessage string
 
+	addInput      admin_dashboard_dto.AddUserInput
+	addErr        error
 	user          admin_dashboard_dto.UserRow
 	getUserErr    error
 	lastGetUserID int64
@@ -43,6 +45,11 @@ type notifyCall struct {
 
 func (f *fakeAdminDashboardService) NotifyUserChanged(actingUserID int64, actingEmail string, targetUserID int64, targetEmail string, change admin_dashboard_dto.UserChange) {
 	f.notified = append(f.notified, notifyCall{actingUserID, targetUserID, actingEmail, targetEmail, change})
+}
+
+func (f *fakeAdminDashboardService) AddUser(ctx context.Context, in admin_dashboard_dto.AddUserInput) (admin_dashboard_dto.UserRow, error) {
+	f.addInput = in
+	return f.user, f.addErr
 }
 
 func (f *fakeAdminDashboardService) GetUser(ctx context.Context, userID int64) (admin_dashboard_dto.UserRow, error) {

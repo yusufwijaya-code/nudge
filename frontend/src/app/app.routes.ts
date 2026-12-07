@@ -83,6 +83,12 @@ export const routes: Routes = [
         data: { heading: 'Detail User', subheading: 'Atur notifikasi, mute, dan Jira credential user', crumbs: ['Admin', 'User', 'Detail'] },
       },
       {
+        path: 'users/:id/monitor',
+        loadComponent: () => import('./features/admin/user-monitor/admin-user-monitor.component').then((m) => m.AdminUserMonitorComponent),
+        title: 'Monitor User · Admin · Nudge',
+        data: { heading: 'Monitor User', subheading: 'Tiket yang sedang dikerjakan dan di-review (hanya baca)', crumbs: ['Admin', 'User', 'Monitor'] },
+      },
+      {
         path: 'broadcast',
         loadComponent: () => import('./features/admin/broadcast/broadcast.component').then((m) => m.BroadcastComponent),
         title: 'Broadcast · Admin · Nudge',

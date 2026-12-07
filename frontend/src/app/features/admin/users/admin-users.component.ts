@@ -9,6 +9,7 @@ import { ToastService } from '../../../core/ui/toast.service';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { UserAvatarComponent, adminUserAvatarUrl } from '../../../shared/ui/user-avatar.component';
 import { SelectComponent, SelectOption } from '../../../shared/ui/select.component';
+import { AddUserDialogComponent } from './add-user-dialog.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 export type UserFilter = 'all' | 'notActivated' | 'inactive';
@@ -18,7 +19,7 @@ const PAGE_SIZE_KEY = 'nudge.adminUsers.pageSize';
 @Component({
   selector: 'app-admin-users',
   standalone: true,
-  imports: [NgFor, NgIf, FormsModule, RouterLink, IconComponent, UserAvatarComponent, SelectComponent],
+  imports: [NgFor, NgIf, FormsModule, RouterLink, IconComponent, UserAvatarComponent, SelectComponent, AddUserDialogComponent],
   templateUrl: './admin-users.component.html',
   styleUrl: './admin-users.component.scss',
 })
@@ -38,6 +39,8 @@ export class AdminUsersComponent implements OnInit {
   protected rowActionInFlight: Record<number, boolean> = {};
   protected rowMessage: Record<number, string> = {};
   protected jiraAccountIdDrafts: Record<number, string> = {};
+  /** The "Tambah User" dialog is open. */
+  protected addOpen = false;
 
   private adminService = inject(AdminService);
   private confirm = inject(ConfirmService);
@@ -161,6 +164,15 @@ export class AdminUsersComponent implements OnInit {
   /** Row click → the user's detail page (settings, mute, credential). */
   protected open(user: UserRow): void {
     this.router.navigate(['/admin/users', user.userId]);
+  }
+
+  /** A user was added from the dialog: close it, show the new row. */
+  protected onUserAdded(user: UserRow): void {
+    this.addOpen = false;
+    this.toast.success('User ditambahkan', user.email);
+    this.query = '';
+    this.filter = 'all';
+    this.loadUsers();
   }
 
   protected loadUsers(): void {

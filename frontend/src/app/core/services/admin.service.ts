@@ -1,8 +1,21 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { BoardsResponse } from './board-context.service';
+import { BoardResponse } from './dashboard.service';
+import { LiveClockService } from './live-clock.service';
+
+/** The "Tambah User" form (sender "" = automatic: Nudge once activated). */
+export interface AddUserInput {
+  email: string;
+  name?: string;
+  /** "5PPpiCAAAAE" or "spaces/5PPpiCAAAAE". */
+  dmSpaceId?: string;
+  sender?: '' | 'nudge' | 'operator';
+  /** Only when the lookup by email found no Jira account. */
+  jiraAccountId?: string;
+}
 
 export interface UserRow {
   userId: number;
@@ -88,6 +101,7 @@ export function formatActivationDate(iso: string | null): string {
 @Injectable({ providedIn: 'root' })
 export class AdminService {
   private http = inject(HttpClient);
+  private clock = inject(LiveClockService);
 
   listUsers(): Observable<ListUsersResponse> {
     return this.http.get<ListUsersResponse>(`${environment.apiBasePath}/api/dashboard/admin/users`);
@@ -96,6 +110,27 @@ export class AdminService {
   /** One user (404 when unknown) — Tech Spec "Admin Panel Revamp". */
   getUser(userId: number): Observable<UserRow> {
     return this.http.get<UserRow>(`${environment.apiBasePath}/api/dashboard/admin/users/${userId}`);
+  }
+
+  /**
+   * The user's tickets (same shape as their own GET /board) — Admin › User ›
+   * Monitor. Read-only; calibrates the live clock like the user's own board.
+   */
+  getUserBoard(userId: number): Observable<BoardResponse> {
+    return this.http.get<BoardResponse>(`${environment.apiBasePath}/api/dashboard/admin/users/${userId}/board`).pipe(
+      tap((res) => {
+        const stamped = (res.columns ?? []).flatMap((c) => c.cards ?? []).find((c) => c.serverNow);
+        if (stamped) this.clock.calibrate(stamped.serverNow);
+      }),
+    );
+  }
+
+  /**
+   * Admin › User › Tambah User. 422 with code "jira_account_not_found" means
+   * Jira has no account for the email: the form then asks for the account ID.
+   */
+  addUser(input: AddUserInput): Observable<UserRow> {
+    return this.http.post<UserRow>(`${environment.apiBasePath}/api/dashboard/admin/users`, input);
   }
 
   /** The user's boards, same shape as the navbar picker's GET /boards. */

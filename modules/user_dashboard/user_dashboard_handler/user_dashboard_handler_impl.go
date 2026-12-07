@@ -200,9 +200,15 @@ func (h *userDashboardHandlerImpl) GetBoard(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load board"})
 		return
 	}
+	c.JSON(http.StatusOK, boardResponse(board))
+}
+
+// boardResponse is the /board JSON — shared by the user's own board and the
+// admin's read-only monitor of another user. Empty lists are [] not null.
+func boardResponse(board user_dashboard_dto.Board) gin.H {
 	columns := board.Columns
 	if columns == nil {
-		columns = []user_dashboard_dto.BoardColumn{} // JSON [] not null
+		columns = []user_dashboard_dto.BoardColumn{}
 	}
 	for i := range columns {
 		if columns[i].Cards == nil {
@@ -213,7 +219,7 @@ func (h *userDashboardHandlerImpl) GetBoard(c *gin.Context) {
 	if related == nil {
 		related = []user_dashboard_dto.Card{}
 	}
-	c.JSON(http.StatusOK, gin.H{"columns": columns, "related": related})
+	return gin.H{"columns": columns, "related": related}
 }
 
 func (h *userDashboardHandlerImpl) GetTeam(c *gin.Context) {

@@ -362,6 +362,25 @@ func (h *SettingsHandler) Unmute(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"active": false, "until": nil, "forever": false})
 }
 
+// GetBoard returns the target user's board (same JSON as the user's own
+// /board) — the admin's read-only monitor of that user's tickets.
+func (h *SettingsHandler) GetBoard(c *gin.Context) {
+	target, ok := h.resolve(c)
+	if !ok {
+		return
+	}
+	boardID, ok := boardParam(c)
+	if !ok {
+		return
+	}
+	board, err := h.dashboardSvc.GetMyBoard(c.Request.Context(), target.Email, boardID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load board"})
+		return
+	}
+	c.JSON(http.StatusOK, boardResponse(board))
+}
+
 // ListBoards returns the board picker entries (AC1.1, AC1.2).
 func (h *SettingsHandler) ListBoards(c *gin.Context) {
 	target, ok := h.resolve(c)
